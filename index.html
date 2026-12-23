@@ -7,25 +7,33 @@
   <style>
     :root {
       --bg: #0b1120;
-      --surface: #131c31;
-      --surface-elevated: #1a2642;
-      --surface-hover: #223257;
-      --border: #2c3e66;
-      --text: #f1f5f9;
+      --bg-gradient: radial-gradient(circle at top right, rgba(245, 176, 65, 0.10), transparent 42%), radial-gradient(circle at top left, rgba(16, 185, 129, 0.08), transparent 40%), #0b1120;
+      --surface: rgba(19, 28, 49, 0.88);
+      --surface-elevated: rgba(26, 38, 66, 0.92);
+      --surface-hover: rgba(34, 50, 87, 0.96);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(245, 176, 65, 0.42);
+      --text: #f8fafc;
       --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-strong: #0ea5e9;
-      --bull: #34d399;
-      --bull-bg: rgba(52, 211, 153, 0.14);
-      --bear: #fb7185;
-      --bear-bg: rgba(251, 113, 133, 0.14);
-      --watch: #fbbf24;
-      --watch-bg: rgba(251, 191, 36, 0.14);
-      --info: #60a5fa;
-      --info-bg: rgba(96, 165, 250, 0.14);
-      --radius: 12px;
-      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      --gold: #f5b041;
+      --gold-deep: #d4af37;
+      --gold-bg: rgba(245, 176, 65, 0.14);
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --accent: #f5b041;
+      --accent-strong: #d4af37;
+      /* 台股習慣：紅漲偏多、綠跌警戒 */
+      --bull: #fb7185;
+      --bull-bg: rgba(251, 113, 133, 0.15);
+      --bear: #34d399;
+      --bear-bg: rgba(52, 211, 153, 0.15);
+      --watch: #f5b041;
+      --watch-bg: rgba(245, 176, 65, 0.15);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.14);
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
     }
 
     * {
@@ -37,16 +45,22 @@
 
     body {
       font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
+      background: var(--bg-gradient);
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.55;
       font-size: 15px;
       min-height: 100vh;
-      padding-bottom: 40px;
+      padding-bottom: 44px;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .app-shell {
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
       padding: 12px 12px 24px;
     }
@@ -56,47 +70,172 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(11, 17, 32, 0.96);
-      backdrop-filter: blur(8px);
+      background: rgba(11, 17, 32, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       margin: -12px -12px 14px;
       padding: 10px 12px 10px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
     }
 
     .brand-row {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 8px;
       margin-bottom: 6px;
     }
 
     .brand-title {
       font-size: 19px;
-      font-weight: 800;
+      font-weight: 900;
       letter-spacing: 0.04em;
-      color: #ffffff;
+      background: linear-gradient(90deg, #ffffff 0%, #f5b041 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
       white-space: nowrap;
+    }
+
+    .brand-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .brand-badge {
       font-size: 11px;
-      font-weight: 600;
-      color: var(--accent);
-      background: var(--info-bg);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 2px 7px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      padding: 3px 8px;
       border-radius: 999px;
       white-space: nowrap;
     }
 
+    .gold-link-btn {
+      text-decoration: none;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0b1120;
+      background: linear-gradient(135deg, #f5b041 0%, #d4af37 100%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 10px rgba(245, 176, 65, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .gold-link-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
     .meta-row {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-secondary);
       display: flex;
       flex-wrap: wrap;
-      gap: 6px 12px;
+      gap: 4px 10px;
       margin-bottom: 8px;
+    }
+
+    .alpha-card {
+      background: linear-gradient(135deg, rgba(245, 176, 65, 0.10) 0%, rgba(19, 28, 49, 0.94) 55%, rgba(16, 185, 129, 0.08) 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      animation: fadeSlideUp 0.25s ease;
+    }
+
+    .alpha-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alpha-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .alpha-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .alpha-body {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .alpha-body.open {
+      display: block;
+      animation: fadeSlideUp 0.2s ease;
+    }
+
+    .alpha-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .alpha-list li {
+      background: rgba(11, 17, 32, 0.55);
+      border-left: 3px solid var(--gold);
+      padding: 7px 10px;
+      border-radius: 6px;
+    }
+
+    .alpha-list strong {
+      color: #ffffff;
+    }
+
+    .cover-cta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      background: linear-gradient(135deg, rgba(245, 176, 65, 0.18) 0%, rgba(212, 175, 55, 0.08) 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      color: #ffffff;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cover-cta:hover {
+      transform: translateY(-1px);
+      border-color: var(--gold);
+    }
+
+    .cover-cta-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .cover-cta-pill {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0b1120;
+      background: linear-gradient(135deg, #f5b041 0%, #d4af37 100%);
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     /* Weather Banner */
@@ -622,7 +761,10 @@
     <header class="top-bar">
       <div class="brand-row">
         <div class="brand-title">白帥戰情室</div>
-        <div class="brand-badge">去識別化公開版</div>
+        <div class="brand-actions">
+          <div class="brand-badge">公開版</div>
+          <a class="gold-link-btn" href="https://klye888-design.github.io/tw-stock-helper-17/">台股選股小幫手</a>
+        </div>
       </div>
       <div class="meta-row">
         <span id="updateTimestamp">更新時間：2026-12-23 20:55 (TST)</span>
@@ -1359,6 +1501,35 @@
         breadcrumb.innerHTML = "<strong>封面總覽</strong> ／ 編號 1～8 模組";
         btnBack.disabled = true;
 
+        const ctaHtml = `
+          <a class="cover-cta" href="https://klye888-design.github.io/tw-stock-helper-17/">
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#f5b041;">台股選股小幫手｜雙引擎海選</div>
+              <div class="cover-cta-sub">巴菲特護城河 × 核心技術紀律・全上市上櫃評分</div>
+            </div>
+            <span class="cover-cta-pill">直達 →</span>
+          </a>
+        `;
+
+        const alphaHtml = `
+          <section class="alpha-card" aria-label="每日創新與賺錢靈感雷達">
+            <div class="alpha-header">
+              <div class="alpha-title">每日創新與賺錢靈感雷達</div>
+              <div class="alpha-actions">
+                <button type="button" class="mini-btn" id="btnToggleAlpha">展開</button>
+                <button type="button" class="mini-btn" id="btnSpeakAlpha">播報</button>
+              </div>
+            </div>
+            <div class="alpha-body" id="alphaBody">
+              <ul class="alpha-list">
+                <li><strong>高息 ETF 折溢價觀察：</strong>除息前留意市價相對淨值溢價幅度，超過 1% 不追高，改於折價或貼近淨值時分批規劃。</li>
+                <li><strong>AI 零組件供應鏈輪動：</strong>當權值股高檔震盪時，關注位階較低、具實質訂單與合理本益比（PE &lt; 18）的散熱、電源與測試族群。</li>
+                <li><strong>AI 自動化省時變現點子：</strong>將重複性盤後整理、文字摘錄或表單彙整交由純前端工具與腳本自動完成，把省下的時間投入高價值技能與副業輸出。</li>
+              </ul>
+            </div>
+          </section>
+        `;
+
         const cardsHtml = CATEGORIES.map((cat) => {
           return `
             <article class="card clickable" tabindex="0" role="button" data-cat-id="${escapeHtml(cat.id)}">
@@ -1375,7 +1546,27 @@
           `;
         }).join("");
 
-        mainContent.innerHTML = `<div class="module-grid">${cardsHtml}</div>`;
+        mainContent.innerHTML = ctaHtml + alphaHtml + `<div class="module-grid">${cardsHtml}</div>`;
+
+        const toggleAlphaBtn = document.getElementById("btnToggleAlpha");
+        const alphaBody = document.getElementById("alphaBody");
+        const speakAlphaBtn = document.getElementById("btnSpeakAlpha");
+        if (toggleAlphaBtn && alphaBody) {
+          toggleAlphaBtn.addEventListener("click", function () {
+            const isOpen = alphaBody.classList.toggle("open");
+            toggleAlphaBtn.textContent = isOpen ? "收合" : "展開";
+          });
+        }
+        if (speakAlphaBtn) {
+          speakAlphaBtn.addEventListener("click", function () {
+            speakText(
+              "每日創新與賺錢靈感雷達。" +
+              "第一，高息 ETF 除息前留意折溢價幅度，超過百分之一不追高。" +
+              "第二，AI 零組件供應鏈輪動，關注位階較低且本益比合理的績優族群。" +
+              "第三，善用 AI 自動化工具節省重複工時，把時間投入高價值技能與副業輸出。"
+            );
+          });
+        }
       }
 
       function renderCategory(cat) {
