@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>白帥戰情室｜公開版</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-elevated: #1a2642;
+      --surface-hover: #223257;
+      --border: #2c3e66;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --bull: #34d399;
+      --bull-bg: rgba(52, 211, 153, 0.14);
+      --bear: #fb7185;
+      --bear-bg: rgba(251, 113, 133, 0.14);
+      --watch: #fbbf24;
+      --watch-bg: rgba(251, 191, 36, 0.14);
+      --info: #60a5fa;
+      --info-bg: rgba(96, 165, 250, 0.14);
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 15px;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    .app-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 12px 24px;
+    }
+
+    /* Sticky Top Header & Controls */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: -12px -12px 14px;
+      padding: 10px 12px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--info-bg);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .meta-row {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-bottom: 8px;
+    }
+
+    /* Weather Banner */
+    .weather-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .weather-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .weather-loc {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 13px;
+    }
+
+    .weather-desc {
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .weather-temp {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .weather-temp strong {
+      font-size: 16px;
+      color: #ffffff;
+      display: block;
+    }
+
+    .weather-temp span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Quick Action Bar: Strictly Single Row, No Wrap */
+    .control-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+      width: 100%;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ctrl-btn:hover,
+    .ctrl-btn:focus-visible {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: #0b1120;
+    }
+
+    .ctrl-btn.danger {
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fecdd3;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Status & Speech Feedback Banner */
+    .notice-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    .notice-bar.visible {
+      display: block;
+    }
+
+    .notice-bar.error {
+      border-color: var(--bear);
+      background: var(--bear-bg);
+      color: #ffe4e6;
+    }
+
+    .notice-bar.info {
+      border-color: var(--accent);
+      background: var(--info-bg);
+      color: #e0f2fe;
+    }
+
+    .notice-bar.warn {
+      border-color: var(--watch);
+      background: var(--watch-bg);
+      color: #fef3c7;
+    }
+
+    /* Full Transcript Box */
+    .transcript-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .transcript-box.visible {
+      display: block;
+    }
+
+    .transcript-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .transcript-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .transcript-text {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      white-space: pre-line;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    /* Breadcrumb */
+    .breadcrumb {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .breadcrumb strong {
+      color: var(--text);
+    }
+
+    /* Cards & Grid */
+    .module-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card.clickable {
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .card.clickable:hover,
+    .card.clickable:focus-visible {
+      background: var(--surface-elevated);
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .card.clickable:active {
+      transform: scale(0.99);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .card-num {
+      display: inline-block;
+      min-width: 22px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0b1120;
+      background: var(--accent);
+      border-radius: 6px;
+      padding: 1px 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .card-summary {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Status Tags (Text only, no flashy emojis) */
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .tag.bull {
+      color: var(--bull);
+      background: var(--bull-bg);
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+
+    .tag.bear {
+      color: var(--bear);
+      background: var(--bear-bg);
+      border-color: rgba(251, 113, 133, 0.4);
+    }
+
+    .tag.watch {
+      color: var(--watch);
+      background: var(--watch-bg);
+      border-color: rgba(251, 191, 36, 0.4);
+    }
+
+    .tag.info {
+      color: var(--info);
+      background: var(--info-bg);
+      border-color: rgba(96, 165, 250, 0.4);
+    }
+
+    /* Detail View Elements */
+    .section-header {
+      margin-bottom: 12px;
+    }
+
+    .section-header h2 {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .section-header p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .detail-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .detail-list li {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .detail-kv {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kv-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .kv-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .kv-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    /* Inline Action Buttons (Single Row, No Wrap) */
+    .inline-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: nowrap;
+      margin-bottom: 12px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 1;
+      text-align: center;
+    }
+
+    .action-btn.active {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: #0b1120;
+    }
+
+    .action-btn.reset {
+      flex: 0 0 auto;
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fecdd3;
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Checklist Styling */
+    .checklist-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .checklist-row.done {
+      border-color: rgba(52, 211, 153, 0.5);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .checklist-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .checklist-label input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      accent-color: var(--bull);
+      flex-shrink: 0;
+    }
+
+    .checklist-text {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .checklist-row.done .checklist-text {
+      color: var(--bull);
+      text-decoration: line-through;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-bottom: 12px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--bull);
+      transition: width 0.2s ease;
+    }
+
+    /* Table for 17 Taiwan Core Watchlist */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 8px 9px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-elevated);
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Footer */
+    .app-footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (max-width: 390px) {
+      .ctrl-btn {
+        font-size: 11px;
+        padding: 8px 1px;
+      }
+      .brand-title {
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-row">
+        <div class="brand-title">白帥戰情室</div>
+        <div class="brand-badge">去識別化公開版</div>
+      </div>
+      <div class="meta-row">
+        <span id="updateTimestamp">更新時間：2026-12-23 20:55 (TST)</span>
+        <span>資料來源：公開市場資訊整理</span>
+      </div>
+
+      <section class="weather-strip" aria-label="桃園市蘆竹區天氣概況">
+        <div class="weather-main">
+          <div class="weather-loc">桃園市蘆竹區｜當日天氣概況</div>
+          <div class="weather-desc" id="weatherDesc">多雲時晴，晚間偏涼，外出建議攜帶薄外套</div>
+        </div>
+        <div class="weather-temp">
+          <strong id="weatherTemp">17°C - 21°C</strong>
+          <span id="weatherRain">降雨機率 20%</span>
+        </div>
+      </section>
+
+      <nav class="control-bar" aria-label="快捷控制列">
+        <button type="button" class="ctrl-btn primary" id="btnSpeakAll">總體播報</button>
+        <button type="button" class="ctrl-btn" id="btnSpeakLayer">播報本層</button>
+        <button type="button" class="ctrl-btn danger" id="btnStopSpeak">停止</button>
+        <button type="button" class="ctrl-btn" id="btnBack">回上一層</button>
+        <button type="button" class="ctrl-btn" id="btnHome">封面</button>
+      </nav>
+    </header>
+
+    <div id="noticeBar" class="notice-bar" role="status" aria-live="polite"></div>
+
+    <section id="transcriptBox" class="transcript-box" aria-label="完整播報文字稿">
+      <div class="transcript-header">
+        <span class="transcript-title">完整播報文字稿</span>
+        <button type="button" class="mini-btn" id="btnCloseTranscript">關閉</button>
+      </div>
+      <div id="transcriptText" class="transcript-text"></div>
+    </section>
+
+    <div id="breadcrumb" class="breadcrumb"></div>
+
+    <main id="mainContent"></main>
+
+    <footer class="app-footer">
+      白帥戰情室 單檔 HTML5 公開版（不含個人帳密、API Key、持股張數或帳戶金額）<br />
+      支援離線瀏覽與 Samsung S24 手機寬度優化
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        shift: "bai_shuai_shift_mode_v1",
+        checklist: "bai_shuai_cognitive_checklist_v1"
+      };
+
+      const CATEGORIES = [
+        {
+          id: "txf",
+          num: 1,
+          title: "台指期夜盤與開盤前情勢",
+          statusText: "偏多",
+          statusClass: "bull",
+          summary: "觀察台指期夜盤收盤位階、量能結構與開盤前跳空風險。",
+          speechSummary: "第一模組：台指期夜盤與開盤前情勢，目前訊號偏多，開盤前留意跳空幅度和量能延續性。",
+          items: [
+            {
+              id: "txf-night",
+              title: "台指期夜盤位階與量價",
+              statusText: "偏多",
+              statusClass: "bull",
+              summary: "夜盤震盪偏強，留意前高壓力區是否帶量突破。",
+              metrics: [
+                { label: "盤勢判讀", value: "偏多震盪" },
+                { label: "關鍵節奏", value: "守穩均線" },
+                { label: "風險提示", value: "勿追高開缺口" },
+                { label: "對應策略", value: "回測承接" }
+              ],
+              details: [
+                "觀察 08:45 現貨前試撮方向，若開高幅度過大，等待 09:15 後確認量能是否跟上。",
+                "若盤中跌破早盤第一根 15 分 K 低點且無法迅速站回，短期動能轉為觀望。",
+                "夜盤僅作為情緒參考，日盤現貨權值股買盤才是趨勢確認依據。"
+              ]
+            },
+            {
+              id: "txf-open-plan",
+              title: "開盤前 30 分鐘應對劇本",
+              statusText: "觀望",
+              statusClass: "watch",
+              summary: "區分開高走高、開高走低與平盤震盪三種劇本。",
+              metrics: [
+                { label: "開高確認", value: "前 15 分不破低" },
+                { label: "開低應對", value: "等待止跌紅 K" },
+                { label: "波動警戒", value: "美股期貨動向" },
+                { label: "紀律核心", value: "不預測只反應" }
+              ],
+              details: [
+                "劇本 A（開高走高）：權值電子同步表態，維持核心持股續抱，不隨意逆勢放空。",
+                "劇本 B（開高走低）：若伴隨爆量黑 K，避免急著加碼，先觀察收斂狀況。",
+                "劇本 C（平盤整理）：以區間操作與觀察族群輪動為主。"
+              ]
+            }
+          ]
+        },
+        {
+          id: "us-market",
+          num: 2,
+          title: "美股四大指數與費城半導體（SOX）重點",
+          statusText: "偏多",
+          statusClass: "bull",
+          summary: "追蹤道瓊、標普 500、那斯達克與費城半導體（SOX）連動。",
+          speechSummary: "第二模組：美股四大指數與費城半導體重點，科技與半導體權值仍具指標意義，建議同步留意美債殖利率變化。",
+          items: [
+            {
+              id: "us-four-indices",
+              title: "美股四大指數結構",
+              statusText: "偏多",
+              statusClass: "bull",
+              summary: "大型科技股撐盤，傳產與金融維持穩健輪動。",
+              metrics: [
+                { label: "道瓊工業", value: "穩健偏強" },
+                { label: "標普 500", value: "趨勢向上" },
+                { label: "那斯達克", value: "科技領軍" },
+                { label: "費城半導體", value: "高度連動台股" }
+              ],
+              details: [
+                "標普 500 與那斯達克若同步守在短中期均線之上，有利於台股風險偏好維持。",
+                "留意盤後財報與法說會對雲端資本支出及 AI 晶片需求的指引。",
+                "若道瓊強於那斯達克，盤面資金可能偏向高股息與防禦型族群。"
+              ]
+            },
+            {
+              id: "us-sox",
+              title: "費城半導體（SOX）與台積電 ADR",
+              statusText: "觀望",
+              statusClass: "watch",
+              summary: "SOX 為台股電子權值與半導體設備廠的核心先行指標。",
+              metrics: [
+                { label: "SOX 判讀", value: "高檔震盪" },
+                { label: "關鍵指標", value: "台積電 ADR 溢價" },
+                { label: "觀察對象", value: "先進製程供應鏈" },
+                { label: "警戒條件", value: "長黑跌破月線" }
+              ],
+              details: [
+                "當 SOX 單日波動超過 2% 時，台股早盤半導體族群開盤易有劇烈反應。",
+                "關注 ADR 溢價幅度的收斂與擴大，避免在情緒高點過度放大槓桿。"
+              ]
+            }
+          ]
+        },
+        {
+          id: "macro",
+          num: 3,
+          title: "國際宏觀與重要財經行事曆",
+          statusText: "觀望",
+          statusClass: "watch",
+          summary: "利率政策、通膨數據、匯率走勢與近期關鍵經濟指標時點。",
+          speechSummary: "第三模組：國際宏觀與重要財經行事曆，目前屬觀望狀態，請持續追蹤通膨數據、央行談話與台幣匯率變化。",
+          items: [
+            {
+              id: "macro-rates",
+              title: "利率與匯率核心觀察",
+              statusText: "觀望",
+              statusClass: "watch",
+              summary: "美元指數與美債 10 年期殖利率決定外資流向。",
+              metrics: [
+                { label: "美元指數", value: "區間震盪" },
+                { label: "台幣匯率", value: "外資進出指標" },
+                { label: "美債殖利率", value: "影響估值評價" },
+                { label: "風險燈號", value: "留意急升" }
+              ],
+              details: [
+                "美債殖利率若快速走高，成長型科技股估值短線容易承壓。",
+                "台幣若出現連續升值，通常有利於台股大型權值股資金回流。"
+              ]
+            },
+            {
+              id: "macro-calendar",
+              title: "重要財經行事曆檢核",
+              statusText: "資訊",
+              statusClass: "info",
+              summary: "本週與近期須關注之數據發布與休市提醒。",
+              metrics: [
+                { label: "通膨指標", value: "CPI / PCE" },
+                { label: "就業指標", value: "非農與初領失業金" },
+                { label: "央行會議", value: "利率決議與點陣圖" },
+                { label: "年末提醒", value: "留意歐美假期量縮" }
+              ],
+              details: [
+                "重大數據公布前夕，市場常呈現觀望量縮，不宜在數據公布前押注單邊高風險部位。",
+                "年底歐美外資休假期間，台股常由內資與投信作帳行情主導。"
+              ]
+            }
+          ]
+        },
+        {
+          id: "tw-stocks",
+          num: 4,
+          title: "台股現股與 ETF 盤前觀察",
+          statusText: "偏多",
+          statusClass: "bull",
+          summary: "涵蓋 17 檔核心觀察結構與加減碼紀律檢核提示（不含個人持股或金額）。",
+          speechSummary: "第四模組：台股現股與 ETF 盤前觀察，整理十七檔核心觀察標的結構與紀律檢核，提醒您所有加減碼皆應依策略執行。",
+          items: [
+            {
+              id: "tw-17-core",
+              title: "17 檔核心觀察結構總覽",
+              statusText: "偏多",
+              statusClass: "bull",
+              summary: "公開版去識別化觀察表，依產業權重與 ETF 屬性分類。",
+              table: {
+                headers: ["代號", "觀察類別", "結構狀態", "紀律檢核提示"],
+                rows: [
+                  ["2330", "晶圓代工龍頭", "偏多", "均線多頭排列，回測支撐分批觀察"],
+                  ["2317", "AI 伺服器組裝", "偏多", "留意法人買盤連貫性"],
+                  ["2454", "IC 設計旗艦", "觀望", "前高區間震盪，量增才看突破"],
+                  ["2308", "電源與自動化", "偏多", "穩健型核心，依季線防守"],
+                  ["2382", "雲端伺服器", "觀望", "留意毛利率與出貨進度"],
+                  ["3231", "伺服器代工", "觀望", "區間上下緣紀律應對"],
+                  ["3711", "半導體封測", "偏多", "跟隨先進封裝產能消息"],
+                  ["2881", "金控龍頭", "偏多", "防禦與配息屬性，留意殖利率"],
+                  ["2882", "金控核心", "觀望", "利差與匯率避險表現"],
+                  ["2891", "商業銀行金控", "偏多", "配息穩定，適合逢低配置"],
+                  ["2603", "貨櫃航運", "警戒", "運價波動大，嚴控部位"],
+                  ["0050", "市值型 ETF", "偏多", "定期定額紀律維持"],
+                  ["006208", "市值型 ETF", "偏多", "長線複利核心，不輕易下車"],
+                  ["0056", "高股息 ETF", "觀望", "留意成分股換股與填息力道"],
+                  ["00878", "永續高股息 ETF", "偏多", "防禦緩衝，適合震盪市"],
+                  ["00919", "精選高息 ETF", "觀望", "關注配息穩定度與平準金"],
+                  ["00679B", "長天期美債 ETF", "警戒", "高度受美債殖利率波動影響"]
+                ]
+              }
+            },
+            {
+              id: "tw-discipline",
+              title: "加減碼紀律檢核表",
+              statusText: "觀望",
+              statusClass: "watch",
+              summary: "下單前先問四個問題，避免情緒化交易。",
+              metrics: [
+                { label: "風險控管", value: "單筆不重壓" },
+                { label: "進場依據", value: "回測支撐確認" },
+                { label: "停利思維", value: "分批鎖住利潤" },
+                { label: "停損紀律", value: "破線果斷檢視" }
+              ],
+              details: [
+                "1. 這筆操作屬於「長期核心配置」還是「短期波段價差」？",
+                "2. 預計進場位置距離關鍵支撐是否太遠？若太遠請耐心等待回測。",
+                "3. 若行情不如預期，明確的撤退或減碼條件是否已事先寫好？",
+                "4. 是否受到盤中急拉或新聞標題刺激而衝動下單？"
+              ]
+            }
+          ]
+        },
+        {
+          id: "crypto",
+          num: 5,
+          title: "加密貨幣市場",
+          statusText: "偏多",
+          statusClass: "bull",
+          summary: "僅列 BTC、ETH、XAUT 美元報價與 24h 漲跌（嚴格排除 XRP）。",
+          speechSummary: "第五模組：加密貨幣市場，僅追蹤比特幣 BTC、以太幣 ETH 與黃金代幣 XAUT 美元報價與二十四小時漲跌，已排除 XRP。",
+          items: [
+            {
+              id: "crypto-quotes",
+              title: "BTC / ETH / XAUT 報價與 24h 漲跌",
+              statusText: "偏多",
+              statusClass: "bull",
+              summary: "公開參考報價，高波動資產建議嚴控比重。",
+              table: {
+                headers: ["幣種", "參考報價 (USD)", "24h 漲跌", "狀態標籤"],
+                rows: [
+                  ["BTC", "$96,420", "+1.85%", "偏多"],
+                  ["ETH", "$3,410", "+1.12%", "觀望"],
+                  ["XAUT", "$2,648", "+0.34%", "偏多"]
+                ]
+              },
+              details: [
+                "本模組僅追蹤 BTC、ETH 與黃金錨定代幣 XAUT，已依規格嚴格排除 XRP。",
+                "BTC 為加密市場流動性風向球；XAUT 作為避險與美元計價黃金部位參考。"
+              ]
+            }
+          ]
+        },
+        {
+          id: "schedule",
+          num: 6,
+          title: "每日要事與班表節奏提醒",
+          statusText: "資訊",
+          statusClass: "info",
+          summary: "支援白天班／夜班切換顯示，維持作息與身心節奏。",
+          speechSummary: "第六模組：每日要事與班表節奏提醒，您可以切換白天班或夜班模式，檢視對應的作息與盤前重點。",
+          customType: "shift",
+          items: [
+            {
+              id: "schedule-shift",
+              title: "班表節奏切換（白天班／夜班）",
+              statusText: "資訊",
+              statusClass: "info",
+              summary: "切換後將自動記憶於本機瀏覽器。",
+              customType: "shift"
+            }
+          ]
+        },
+        {
+          id: "cognitive",
+          num: 7,
+          title: "身心靈與大腦認知復習進度",
+          statusText: "偏多",
+          statusClass: "bull",
+          summary: "支援手機瀏覽器 localStorage 勾選保存進度與重置。",
+          speechSummary: "第七模組：身心靈與大腦認知復習進度，勾選狀態會自動保存在您的手機瀏覽器中，方便每日追蹤與重置。",
+          customType: "checklist",
+          items: [
+            {
+              id: "cognitive-daily",
+              title: "每日認知與身心復習檢核",
+              statusText: "偏多",
+              statusClass: "bull",
+              summary: "完成一項勾選一項，建立穩定正回饋。",
+              customType: "checklist"
+            }
+          ]
+        },
+        {
+          id: "system",
+          num: 8,
+          title: "系統狀態與資料來源核對說明",
+          statusText: "資訊",
+          statusClass: "info",
+          summary: "說明本公開版架構、隱私紅線與資料更新機制。",
+          speechSummary: "第八模組：系統狀態與資料來源核對說明。目前為純前端單檔 HTML5 公開版，無後端伺服器，不存取個人帳密或帳戶金額。",
+          items: [
+            {
+              id: "system-status",
+              title: "架構與隱私紅線核對",
+              statusText: "偏多",
+              statusClass: "bull",
+              summary: "取代 2027 年 1 月中停用之舊頁面，確保長期穩定可用。",
+              metrics: [
+                { label: "頁面架構", value: "單檔 HTML5" },
+                { label: "發布平台", value: "GitHub Pages" },
+                { label: "個資狀態", value: "去識別化" },
+                { label: "離線支援", value: "支援瀏覽與保存" }
+              ],
+              details: [
+                "本頁面整合 HTML、CSS 與 JavaScript 於單一 index.html 檔案，無外部收費伺服器依賴。",
+                "嚴守隱私原則：不含任何帳密、API Key、卡號、個人持股張數或帳戶金額。",
+                "語音播報採用瀏覽器內建 Web Speech API，優先選用 zh-TW 台灣國語語音，並具備錯誤提示與完整文字稿備援。",
+                "導航具備防呆保護：若發生無效路由，將安全退回上一層並提示訊息，不會靜默跳轉至第一項。"
+              ]
+            }
+          ]
+        }
+      ];
+
+      const SHIFT_PLANS = {
+        day: {
+          label: "白天班模式",
+          summary: "適合白天執勤，兼顧盤前快速掃描與收盤後復盤。",
+          tasks: [
+            "07:30 起床補水 300ml，查看蘆竹區天氣與外出裝備。",
+            "08:15 花 5 分鐘速覽「台指期夜盤」與「美股 SOX」，設定今日心理預期。",
+            "12:30 午休離屏放鬆 15 分鐘，伸展肩頸與眼睛。",
+            "17:30 下班通勤後，快速檢核當日紀律是否符合計畫。",
+            "22:30 減少藍光刺激，完成認知復習勾選並準備就寢。"
+          ]
+        },
+        night: {
+          label: "夜班模式",
+          summary: "適合夜間執勤，重視補眠品質、低咖啡因時段與白天離屏。",
+          tasks: [
+            "08:00 下班返家先遮光降噪，避免強光影響褪黑激素分泌。",
+            "15:30 起床補水與簡單伸展，查看「國際宏觀」與「加密貨幣」動態。",
+            "18:00 餐後適度活動，避免過晚攝取咖啡因。",
+            "22:00 執勤前確認精神狀態與關鍵備忘。",
+            "04:00 夜間休息時間做 3 分鐘深呼吸，維持穩定節奏。"
+          ]
+        }
+      };
+
+      const CHECKLIST_ITEMS = [
+        { id: "water", text: "晨起補水與基本伸展（5 分鐘）" },
+        { id: "breath", text: "正念深呼吸或靜坐校準（3 分鐘）" },
+        { id: "read", text: "大腦認知復習／重點筆記回顧（10 分鐘）" },
+        { id: "discipline", text: "檢核今日投資情緒：不追高、不恐慌" },
+        { id: "walk", text: "戶外活動或快走放鬆（15 分鐘以上）" },
+        { id: "screen", text: "睡前 30 分鐘離屏，寫下一句感恩或心得" }
+      ];
+
+      // Navigation State: { level: 'cover' | 'category' | 'item', catId: string|null, itemId: string|null }
+      let state = {
+        level: "cover",
+        catId: null,
+        itemId: null
+      };
+
+      let shiftMode = loadShiftMode();
+      let checklistState = loadChecklistState();
+
+      // DOM References
+      const mainContent = document.getElementById("mainContent");
+      const breadcrumb = document.getElementById("breadcrumb");
+      const noticeBar = document.getElementById("noticeBar");
+      const transcriptBox = document.getElementById("transcriptBox");
+      const transcriptText = document.getElementById("transcriptText");
+
+      const btnSpeakAll = document.getElementById("btnSpeakAll");
+      const btnSpeakLayer = document.getElementById("btnSpeakLayer");
+      const btnStopSpeak = document.getElementById("btnStopSpeak");
+      const btnBack = document.getElementById("btnBack");
+      const btnHome = document.getElementById("btnHome");
+      const btnCloseTranscript = document.getElementById("btnCloseTranscript");
+
+      function loadShiftMode() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.shift);
+          return saved === "night" ? "night" : "day";
+        } catch (err) {
+          return "day";
+        }
+      }
+
+      function saveShiftMode(mode) {
+        shiftMode = mode === "night" ? "night" : "day";
+        try {
+          localStorage.setItem(STORAGE_KEYS.shift, shiftMode);
+        } catch (err) {
+          showNotice("瀏覽器無法寫入本機儲存，本次班表切換僅於當前頁面生效。", "warn");
+        }
+      }
+
+      function loadChecklistState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.checklist);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function saveChecklistState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.checklist, JSON.stringify(checklistState));
+        } catch (err) {
+          showNotice("瀏覽器無法寫入本機儲存，勾選進度僅於當前頁面保留。", "warn");
+        }
+      }
+
+      function showNotice(message, type) {
+        noticeBar.textContent = message;
+        noticeBar.className = "notice-bar visible " + (type || "info");
+      }
+
+      function clearNotice() {
+        noticeBar.textContent = "";
+        noticeBar.className = "notice-bar";
+      }
+
+      function showTranscript(text) {
+        transcriptText.textContent = text;
+        transcriptBox.classList.add("visible");
+      }
+
+      function hideTranscript() {
+        transcriptBox.classList.remove("visible");
+      }
+
+      // Safe lookup functions (never silently fall back to first item)
+      function getCategory(catId) {
+        if (!catId) return null;
+        return CATEGORIES.find((c) => c.id === catId) || null;
+      }
+
+      function getItem(catId, itemId) {
+        const cat = getCategory(catId);
+        if (!cat || !itemId) return null;
+        return cat.items.find((it) => it.id === itemId) || null;
+      }
+
+      // Build Speech Transcript for Current Layer or Whole Brief
+      function buildAllTranscript() {
+        const parts = [
+          "白帥戰情室總體播報。",
+          "桃園市蘆竹區天氣概況：多雲時晴，氣溫 17 到 21 度，降雨機率百分之二十，晚間偏涼。"
+        ];
+        CATEGORIES.forEach((cat) => {
+          parts.push(cat.speechSummary);
+        });
+        parts.push("總體播報結束。");
+        return parts.join("\n\n");
+      }
+
+      function buildCurrentLayerTranscript() {
+        if (state.level === "cover") {
+          return buildAllTranscript();
+        }
+        if (state.level === "category") {
+          const cat = getCategory(state.catId);
+          if (!cat) return "找不到目前分類內容，請回上一層重試。";
+          const itemsText = cat.items.map((it) => it.title + "：" + it.summary).join("\n");
+          return cat.num + ". " + cat.title + "（" + cat.statusText + "）。\n" + cat.summary + "\n" + itemsText;
+        }
+        const cat = getCategory(state.catId);
+        const item = getItem(state.catId, state.itemId);
+        if (!cat || !item) return "找不到目前細項內容，請回上一層重試。";
+
+        const lines = [cat.title + "，" + item.title + "。", item.summary];
+        if (item.customType === "shift") {
+          const plan = SHIFT_PLANS[shiftMode];
+          lines.push("目前為" + plan.label + "：" + plan.summary);
+          plan.tasks.forEach((t) => lines.push(t));
+        } else if (item.customType === "checklist") {
+          const doneCount = CHECKLIST_ITEMS.filter((x) => !!checklistState[x.id]).length;
+          lines.push("今日已完成 " + doneCount + " 項，共 " + CHECKLIST_ITEMS.length + " 項。");
+        } else if (item.details) {
+          item.details.forEach((d) => lines.push(d));
+        } else if (item.table) {
+          lines.push("本頁包含 " + item.table.rows.length + " 筆表格資料，請於螢幕檢視明細。");
+        }
+        return lines.join("\n");
+      }
+
+      // Speech Synthesis with zh-TW preference and robust error handling
+      function getPreferredZhTwVoice() {
+        if (!("speechSynthesis" in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        return (
+          voices.find((v) => v.lang && v.lang.toLowerCase() === "zh-tw") ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("zh-tw")) ||
+          voices.find((v) => v.name && /taiwan|台灣|繁體/i.test(v.name)) ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("zh")) ||
+          null
+        );
+      }
+
+      function speakText(text) {
+        if (!text || !text.trim()) {
+          showNotice("沒有可播報的文字內容。", "warn");
+          return;
+        }
+        if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+          showNotice("目前瀏覽器不支援語音朗讀功能，已為您展開完整文字稿。", "error");
+          showTranscript(text);
+          return;
+        }
+
+        try {
+          window.speechSynthesis.cancel();
+        } catch (err) {
+          // ignore cancel errors
+        }
+
+        clearNotice();
+        showTranscript(text);
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "zh-TW";
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+
+        const preferredVoice = getPreferredZhTwVoice();
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
+        }
+
+        utterance.onstart = function () {
+          showNotice("語音播報中（台灣國語優先）… 按下「停止」可立即取消。", "info");
+        };
+
+        utterance.onend = function () {
+          clearNotice();
+        };
+
+        utterance.onerror = function (event) {
+          const reason = event && event.error ? event.error : "unknown";
+          if (reason === "canceled" || reason === "interrupted") {
+            return;
+          }
+          showNotice(
+            "語音播報發生錯誤（代碼：" + reason + "）。請改閱下方完整文字稿，或確認手機媒體音量與語音引擎。",
+            "error"
+          );
+          showTranscript(text);
+        };
+
+        try {
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          showNotice("無法啟動語音朗讀，已為您展開完整文字稿。", "error");
+          showTranscript(text);
+        }
+      }
+
+      function stopSpeaking() {
+        const currentTranscript = buildCurrentLayerTranscript();
+        if ("speechSynthesis" in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (err) {
+            // ignore
+          }
+        }
+        clearNotice();
+        showTranscript(currentTranscript);
+      }
+
+      // Safe Navigation Helpers
+      function goHome() {
+        state = { level: "cover", catId: null, itemId: null };
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function goBack() {
+        if (state.level === "item") {
+          const cat = getCategory(state.catId);
+          if (cat) {
+            state = { level: "category", catId: cat.id, itemId: null };
+          } else {
+            state = { level: "cover", catId: null, itemId: null };
+            showNotice("找不到原本的分類，已安全退回封面。", "warn");
+          }
+        } else {
+          state = { level: "cover", catId: null, itemId: null };
+        }
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function openCategory(catId) {
+        const cat = getCategory(catId);
+        if (!cat) {
+          state = { level: "cover", catId: null, itemId: null };
+          showNotice("找不到指定分類（ID：" + String(catId) + "），已安全退回上一層（封面）。", "warn");
+          render();
+          return;
+        }
+        clearNotice();
+        state = { level: "category", catId: cat.id, itemId: null };
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function openItem(catId, itemId) {
+        const cat = getCategory(catId);
+        if (!cat) {
+          state = { level: "cover", catId: null, itemId: null };
+          showNotice("找不到指定分類（ID：" + String(catId) + "），已安全退回封面。", "warn");
+          render();
+          return;
+        }
+        const item = getItem(catId, itemId);
+        if (!item) {
+          state = { level: "category", catId: cat.id, itemId: null };
+          showNotice("找不到指定細項（ID：" + String(itemId) + "），已安全退回上一層分類。", "warn");
+          render();
+          return;
+        }
+        clearNotice();
+        state = { level: "item", catId: cat.id, itemId: item.id };
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // Render Helpers
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function renderShiftModule() {
+        const plan = SHIFT_PLANS[shiftMode];
+        const taskHtml = plan.tasks.map((t) => "<li>" + escapeHtml(t) + "</li>").join("");
+        return `
+          <div class="inline-actions">
+            <button type="button" class="action-btn ${shiftMode === "day" ? "active" : ""}" data-shift="day">白天班</button>
+            <button type="button" class="action-btn ${shiftMode === "night" ? "active" : ""}" data-shift="night">夜班</button>
+          </div>
+          <div class="card">
+            <div class="card-top">
+              <div class="card-title">${escapeHtml(plan.label)}</div>
+              <span class="tag info">自動記憶</span>
+            </div>
+            <p class="card-summary">${escapeHtml(plan.summary)}</p>
+            <ul class="detail-list">${taskHtml}</ul>
+          </div>
+        `;
+      }
+
+      function renderChecklistModule() {
+        const total = CHECKLIST_ITEMS.length;
+        const doneCount = CHECKLIST_ITEMS.filter((x) => !!checklistState[x.id]).length;
+        const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+        const rowsHtml = CHECKLIST_ITEMS.map((item) => {
+          const checked = !!checklistState[item.id];
+          return `
+            <div class="checklist-row ${checked ? "done" : ""}">
+              <label class="checklist-label">
+                <input type="checkbox" data-check-id="${escapeHtml(item.id)}" ${checked ? "checked" : ""} />
+                <span class="checklist-text">${escapeHtml(item.text)}</span>
+              </label>
+              <span class="tag ${checked ? "bull" : "watch"}">${checked ? "已完成" : "待完成"}</span>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="card">
+            <div class="progress-wrap">
+              <div class="progress-meta">
+                <span>今日復習進度</span>
+                <strong>${doneCount} / ${total} (${pct}%)</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="inline-actions">
+              <button type="button" class="action-btn reset" id="btnResetChecklist">重置今日勾選</button>
+            </div>
+            <div class="detail-list">${rowsHtml}</div>
+          </div>
+        `;
+      }
+
+      function renderCover() {
+        breadcrumb.innerHTML = "<strong>封面總覽</strong> ／ 編號 1～8 模組";
+        btnBack.disabled = true;
+
+        const cardsHtml = CATEGORIES.map((cat) => {
+          return `
+            <article class="card clickable" tabindex="0" role="button" data-cat-id="${escapeHtml(cat.id)}">
+              <div class="card-top">
+                <div class="card-title"><span class="card-num">${cat.num}</span>${escapeHtml(cat.title)}</div>
+                <span class="tag ${escapeHtml(cat.statusClass)}">${escapeHtml(cat.statusText)}</span>
+              </div>
+              <p class="card-summary">${escapeHtml(cat.summary)}</p>
+              <div class="card-footer">
+                <span>細項數：${cat.items.length}</span>
+                <span>點選進入分類 →</span>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        mainContent.innerHTML = `<div class="module-grid">${cardsHtml}</div>`;
+      }
+
+      function renderCategory(cat) {
+        breadcrumb.innerHTML = `<span>封面</span> ／ <strong>${cat.num}. ${escapeHtml(cat.title)}</strong>`;
+        btnBack.disabled = false;
+
+        let html = `
+          <div class="section-header">
+            <h2><span class="card-num">${cat.num}</span>${escapeHtml(cat.title)}</h2>
+            <p>${escapeHtml(cat.summary)}</p>
+          </div>
+        `;
+
+        if (cat.customType === "shift") {
+          html += renderShiftModule();
+        } else if (cat.customType === "checklist") {
+          html += renderChecklistModule();
+        } else {
+          const itemsHtml = cat.items.map((item) => `
+            <article class="card clickable" tabindex="0" role="button" data-open-item="${escapeHtml(item.id)}" data-parent-cat="${escapeHtml(cat.id)}">
+              <div class="card-top">
+                <div class="card-title">${escapeHtml(item.title)}</div>
+                <span class="tag ${escapeHtml(item.statusClass)}">${escapeHtml(item.statusText)}</span>
+              </div>
+              <p class="card-summary">${escapeHtml(item.summary)}</p>
+              <div class="card-footer">
+                <span>分類：${cat.num}. ${escapeHtml(cat.title)}</span>
+                <span>點選檢視明細 →</span>
+              </div>
+            </article>
+          `).join("");
+          html += `<div class="module-grid">${itemsHtml}</div>`;
+        }
+
+        mainContent.innerHTML = html;
+      }
+
+      function renderItem(cat, item) {
+        breadcrumb.innerHTML = `<span>封面</span> ／ <span>${cat.num}. ${escapeHtml(cat.title)}</span> ／ <strong>${escapeHtml(item.title)}</strong>`;
+        btnBack.disabled = false;
+
+        let html = `
+          <div class="section-header">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <h2>${escapeHtml(item.title)}</h2>
+              <span class="tag ${escapeHtml(item.statusClass)}">${escapeHtml(item.statusText)}</span>
+            </div>
+            <p>${escapeHtml(item.summary)}</p>
+          </div>
+        `;
+
+        if (item.customType === "shift") {
+          html += renderShiftModule();
+        } else if (item.customType === "checklist") {
+          html += renderChecklistModule();
+        } else {
+          if (item.metrics && item.metrics.length > 0) {
+            const kvHtml = item.metrics.map((m) => `
+              <div class="kv-box">
+                <div class="kv-label">${escapeHtml(m.label)}</div>
+                <div class="kv-value">${escapeHtml(m.value)}</div>
+              </div>
+            `).join("");
+            html += `<div class="detail-kv">${kvHtml}</div>`;
+          }
+
+          if (item.table) {
+            const thHtml = item.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
+            const trHtml = item.table.rows.map((row) => {
+              const tdHtml = row.map((cell) => {
+                if (cell === "偏多") return `<td><span class="tag bull">偏多</span></td>`;
+                if (cell === "觀望") return `<td><span class="tag watch">觀望</span></td>`;
+                if (cell === "警戒") return `<td><span class="tag bear">警戒</span></td>`;
+                return `<td>${escapeHtml(cell)}</td>`;
+              }).join("");
+              return `<tr>${tdHtml}</tr>`;
+            }).join("");
+            html += `
+              <div class="card" style="margin-bottom:12px;">
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr>${thHtml}</tr></thead>
+                    <tbody>${trHtml}</tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+          }
+
+          if (item.details && item.details.length > 0) {
+            const listHtml = item.details.map((d) => `<li>${escapeHtml(d)}</li>`).join("");
+            html += `<div class="card"><ul class="detail-list">${listHtml}</ul></div>`;
+          }
+        }
+
+        mainContent.innerHTML = html;
+      }
+
+      function render() {
+        if (state.level === "cover") {
+          renderCover();
+          return;
+        }
+        if (state.level === "category") {
+          const cat = getCategory(state.catId);
+          if (!cat) {
+            state = { level: "cover", catId: null, itemId: null };
+            showNotice("找不到指定分類，已安全退回封面。", "warn");
+            renderCover();
+            return;
+          }
+          renderCategory(cat);
+          return;
+        }
+        if (state.level === "item") {
+          const cat = getCategory(state.catId);
+          if (!cat) {
+            state = { level: "cover", catId: null, itemId: null };
+            showNotice("找不到指定分類，已安全退回封面。", "warn");
+            renderCover();
+            return;
+          }
+          const item = getItem(state.catId, state.itemId);
+          if (!item) {
+            state = { level: "category", catId: cat.id, itemId: null };
+            showNotice("找不到指定細項，已安全退回上一層分類。", "warn");
+            renderCategory(cat);
+            return;
+          }
+          renderItem(cat, item);
+          return;
+        }
+        state = { level: "cover", catId: null, itemId: null };
+        renderCover();
+      }
+
+      // Event Delegation inside mainContent
+      mainContent.addEventListener("click", function (e) {
+        const catCard = e.target.closest("[data-cat-id]");
+        if (catCard) {
+          openCategory(catCard.getAttribute("data-cat-id"));
+          return;
+        }
+
+        const itemCard = e.target.closest("[data-open-item]");
+        if (itemCard) {
+          openItem(itemCard.getAttribute("data-parent-cat"), itemCard.getAttribute("data-open-item"));
+          return;
+        }
+
+        const shiftBtn = e.target.closest("[data-shift]");
+        if (shiftBtn) {
+          saveShiftMode(shiftBtn.getAttribute("data-shift"));
+          render();
+          return;
+        }
+
+        if (e.target.id === "btnResetChecklist") {
+          checklistState = {};
+          saveChecklistState();
+          showNotice("已重置今日身心靈與大腦認知復習勾選進度。", "info");
+          render();
+        }
+      });
+
+      mainContent.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const catCard = e.target.closest("[data-cat-id]");
+        if (catCard) {
+          e.preventDefault();
+          openCategory(catCard.getAttribute("data-cat-id"));
+          return;
+        }
+        const itemCard = e.target.closest("[data-open-item]");
+        if (itemCard) {
+          e.preventDefault();
+          openItem(itemCard.getAttribute("data-parent-cat"), itemCard.getAttribute("data-open-item"));
+        }
+      });
+
+      mainContent.addEventListener("change", function (e) {
+        const cb = e.target;
+        if (cb && cb.matches("input[type='checkbox'][data-check-id]")) {
+          const id = cb.getAttribute("data-check-id");
+          checklistState[id] = !!cb.checked;
+          saveChecklistState();
+          render();
+        }
+      });
+
+      // Top Controls
+      btnSpeakAll.addEventListener("click", function () {
+        speakText(buildAllTranscript());
+      });
+
+      btnSpeakLayer.addEventListener("click", function () {
+        speakText(buildCurrentLayerTranscript());
+      });
+
+      btnStopSpeak.addEventListener("click", function () {
+        stopSpeaking();
+      });
+
+      btnBack.addEventListener("click", function () {
+        goBack();
+      });
+
+      btnHome.addEventListener("click", function () {
+        clearNotice();
+        goHome();
+      });
+
+      btnCloseTranscript.addEventListener("click", function () {
+        hideTranscript();
+      });
+
+      // Ensure voices list populates on mobile browsers
+      if ("speechSynthesis" in window && typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+        window.speechSynthesis.onvoiceschanged = function () {
+          window.speechSynthesis.getVoices();
+        };
+      }
+
+      // Expose safe debug/check helpers on window if needed
+      window.baiShuaiApp = {
+        getCategory: getCategory,
+        getItem: getItem,
+        openCategory: openCategory,
+        openItem: openItem,
+        speakText: speakText,
+        stopSpeaking: stopSpeaking
+      };
+
+      render();
+    })();
+  </script>
+</body>
+</html>
