@@ -1599,6 +1599,124 @@
         };
       }
 
+      function formatNowTst() {
+        try {
+          return new Intl.DateTimeFormat("zh-TW", {
+            timeZone: "Asia/Taipei",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+          }).format(new Date()) + " (TST)";
+        } catch (err) {
+          return new Date().toLocaleString("zh-TW");
+        }
+      }
+
+      function describeWmoCode(code) {
+        if (code === 0) return "晴朗無雲";
+        if (code === 1 || code === 2) return "多雲時晴";
+        if (code === 3) return "陰天多雲";
+        if (code === 45 || code === 48) return "有霧，留意能見度";
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "有雨，外出建議攜帶雨具";
+        if (code >= 95) return "雷雨天氣，請注意安全";
+        return "多雲";
+      }
+
+      function buildClothingTip(temp, rainProb) {
+        const parts = [];
+        if (rainProb >= 50) parts.push("降雨機率偏高，建議帶傘");
+        if (temp <= 15) parts.push("體感偏冷，建議保暖外套");
+        else if (temp <= 21) parts.push("體感偏涼，建議攜帶薄外套");
+        else if (temp >= 28) parts.push("體感偏熱，注意補水防曬");
+        else parts.push("體感舒適");
+        return parts.join("，");
+      }
+
+      async function fetchLuzhuWeather() {
+        const url =
+          "https://api.open-meteo.com/v1/forecast?latitude=25.0631&longitude=121.2912&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTaipei";
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (!data || !data.current || !data.daily) throw new Error("天氣資料格式異常");
+
+          const curTemp = Math.round(data.current.temperature_2m);
+          const minT = Math.round(data.daily.temperature_2m_min[0]);
+          const maxT = Math.round(data.daily.temperature_2m_max[0]);
+          const rain = Math.round(data.daily.precipitation_probability_max[0] ?? 0);
+          const sky = describeWmoCode(data.current.weather_code);
+          const tip = buildClothingTip(curTemp, rain);
+
+          const tempEl = document.getElementById("weatherTemp");
+          const rainEl = document.getElementById("weatherRain");
+          const descEl = document.getElementById("weatherDesc");
+          if (tempEl) tempEl.textContent = minT + "°C - " + maxT + "°C（現 " + curTemp + "°C）";
+          if (rainEl) rainEl.textContent = "降雨機率 " + rain + "%";
+          if (descEl) descEl.textContent = sky + "，" + tip;
+
+          const tsEl = document.getElementById("updateTimestamp");
+          if (tsEl) tsEl.textContent = "更新時間：" + formatNowTst();
+        } catch (err) {
+          showNotice("蘆竹天氣 API 暫時無法連線，已保留靜態備援資料。", "warn");
+        }
+      }
+
+      function formatUsd(val) {
+        return "$" + Number(val).toLocaleString("en-US", { maximumFractionDigits: 2 });
+      }
+
+      function formatPct(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return "0.00%";
+        return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+      }
+
+      function statusFromChange(pct) {
+        if (pct >= 1.0) return "偏多";
+        if (pct <= -2.0) return "警戒";
+        return "觀望";
+      }
+
+      async function fetchCryptoQuotes() {
+        // 僅抓 BTC, ETH, XAUT，嚴格排除 XRP
+        const url =
+          "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether-gold&vs_currencies=usd&include_24hr_change=true";
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (!data || !data.bitcoin || !data.ethereum || !data["tether-gold"]) {
+            throw new Error("加密貨幣資料不完整");
+          }
+
+          const rows = [
+            ["BTC", formatUsd(data.bitcoin.usd), formatPct(data.bitcoin.usd_24h_change), statusFromChange(data.bitcoin.usd_24h_change)],
+            ["ETH", formatUsd(data.ethereum.usd), formatPct(data.ethereum.usd_24h_change), statusFromChange(data.ethereum.usd_24h_change)],
+            ["XAUT", formatUsd(data["tether-gold"].usd), formatPct(data["tether-gold"].usd_24h_change), statusFromChange(data["tether-gold"].usd_24h_change)]
+          ];
+
+          const cryptoCat = getCategory("crypto");
+          const cryptoItem = getItem("crypto", "crypto-quotes");
+          if (cryptoCat && cryptoItem && cryptoItem.table) {
+            cryptoItem.table.rows = rows;
+            const nowStr = formatNowTst();
+            cryptoItem.summary = "即時公開報價（最後更新：" + nowStr + "），已嚴格排除 XRP。";
+            cryptoCat.summary = "僅列 BTC、ETH、XAUT 美元報價與 24h 漲跌（更新：" + nowStr + "）。";
+            if (state.level === "cover" || state.catId === "crypto") {
+              render();
+            }
+          }
+          const tsEl = document.getElementById("updateTimestamp");
+          if (tsEl) tsEl.textContent = "更新時間：" + formatNowTst();
+        } catch (err) {
+          showNotice("加密貨幣公開 API 暫時無法連線，已保留靜態備援報價。", "warn");
+        }
+      }
+
       // Expose safe debug/check helpers on window if needed
       window.baiShuaiApp = {
         getCategory: getCategory,
@@ -1606,10 +1724,14 @@
         openCategory: openCategory,
         openItem: openItem,
         speakText: speakText,
-        stopSpeaking: stopSpeaking
+        stopSpeaking: stopSpeaking,
+        fetchLuzhuWeather: fetchLuzhuWeather,
+        fetchCryptoQuotes: fetchCryptoQuotes
       };
 
       render();
+      fetchLuzhuWeather();
+      fetchCryptoQuotes();
     })();
   </script>
 </body>
