@@ -963,16 +963,16 @@
           id: "tw-stocks",
           num: 4,
           title: "台股現股與 ETF 盤前觀察",
-          statusText: "偏多",
-          statusClass: "bull",
+          statusText: "警戒 12／偏多 5",
+          statusClass: "watch",
           summary: "涵蓋 17 檔核心觀察結構與加減碼紀律檢核提示（不含個人持股或金額）。",
           speechSummary: "第四模組：台股現股與 ETF 盤前觀察，整理十七檔核心觀察標的結構與紀律檢核，提醒您所有加減碼皆應依策略執行。",
           items: [
             {
               id: "tw-17-core",
               title: "17 檔核心觀察結構總覽",
-              statusText: "偏多",
-              statusClass: "bull",
+              statusText: "警戒 12／偏多 5",
+              statusClass: "watch",
               summary: "公開版去識別化觀察表，依產業權重與 ETF 屬性分類。",
               table: {
                 headers: ["代號/名稱", "收盤 / 20MA", "結構狀態", "紀律檢核提示"],
@@ -1141,7 +1141,7 @@
       let teIdx = 0;
       let mpIdx = 0;
 
-      let activeReviewDay = ((new Date().getDate() - 1) % 30) + 1;
+      let activeReviewDay = (() => { const p = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date()).split('-').map(Number); const t = Date.UTC(p[0],p[1]-1,p[2]); return (Math.floor((t - Date.UTC(2026,11,24)) / 86400000) % 30 + 30) % 30 + 1; })();
       let quizAnswered = {};
 
 
