@@ -1826,38 +1826,74 @@
         return parts.join("，");
       }
 
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs || 7000);
+        try {
+          return await fetch(url, { ...(options || {}), signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
       async function fetchLuzhuWeather() {
         const url =
           "https://api.open-meteo.com/v1/forecast?latitude=25.0631&longitude=121.2912&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTaipei";
         try {
-          const res = await fetch(url, { cache: "no-store" });
+          const res = await fetchWithTimeout(url, { cache: "no-store" }, 7000);
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
-          if (!data || !data.current || !data.daily) throw new Error("天氣資料格式異常");
+          if (
+            !data ||
+            !data.current ||
+            !data.daily ||
+            !Array.isArray(data.daily.temperature_2m_min) ||
+            !Array.isArray(data.daily.temperature_2m_max) ||
+            data.daily.temperature_2m_min.length === 0 ||
+            data.daily.temperature_2m_max.length === 0
+          ) {
+            throw new Error("天氣資料格式異常");
+          }
 
-          const curTemp = Math.round(data.current.temperature_2m);
-          const minT = Math.round(data.daily.temperature_2m_min[0]);
-          const maxT = Math.round(data.daily.temperature_2m_max[0]);
-          const rain = Math.round(data.daily.precipitation_probability_max[0] ?? 0);
+          const curTemp = Number.isFinite(Number(data.current.temperature_2m))
+            ? Math.round(Number(data.current.temperature_2m))
+            : null;
+          const minT = Math.round(Number(data.daily.temperature_2m_min[0]));
+          const maxT = Math.round(Number(data.daily.temperature_2m_max[0]));
+          const rawRain = Array.isArray(data.daily.precipitation_probability_max)
+            ? data.daily.precipitation_probability_max[0]
+            : 0;
+          const rain = Math.max(0, Math.min(100, Math.round(Number(rawRain) || 0)));
           const sky = describeWmoCode(data.current.weather_code);
-          const tip = buildClothingTip(curTemp, rain);
+          const tip = buildClothingTip(curTemp !== null ? curTemp : minT, rain);
 
           const tempEl = document.getElementById("weatherTemp");
           const rainEl = document.getElementById("weatherRain");
           const descEl = document.getElementById("weatherDesc");
-          if (tempEl) tempEl.textContent = minT + "°C - " + maxT + "°C（現 " + curTemp + "°C）";
+          if (tempEl && Number.isFinite(minT) && Number.isFinite(maxT)) {
+            tempEl.textContent =
+              minT + "°C - " + maxT + "°C" + (curTemp !== null ? "（現 " + curTemp + "°C）" : "");
+          }
           if (rainEl) rainEl.textContent = "降雨機率 " + rain + "%";
           if (descEl) descEl.textContent = sky + "，" + tip;
 
           const tsEl = document.getElementById("updateTimestamp");
           if (tsEl) tsEl.textContent = "更新時間：" + formatNowTst();
         } catch (err) {
-          showNotice("蘆竹天氣 API 暫時無法連線，已保留靜態備援資料。", "warn");
+          const isTimeout = err && err.name === "AbortError";
+          showNotice(
+            isTimeout
+              ? "蘆竹天氣 API 連線逾時（7秒），已自動回退靜態備援資料。"
+              : "蘆竹天氣 API 暫時無法連線，已保留靜態備援資料。",
+            "warn"
+          );
         }
       }
 
       function formatUsd(val) {
-        return "$" + Number(val).toLocaleString("en-US", { maximumFractionDigits: 2 });
+        const n = Number(val);
+        if (!Number.isFinite(n)) return "—";
+        return "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
       }
 
       function formatPct(val) {
@@ -1867,8 +1903,10 @@
       }
 
       function statusFromChange(pct) {
-        if (pct >= 1.0) return "偏多";
-        if (pct <= -2.0) return "警戒";
+        const n = Number(pct);
+        if (!Number.isFinite(n)) return "觀望";
+        if (n >= 1.0) return "偏多";
+        if (n <= -2.0) return "警戒";
         return "觀望";
       }
 
@@ -1877,10 +1915,18 @@
         const url =
           "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether-gold&vs_currencies=usd&include_24hr_change=true";
         try {
-          const res = await fetch(url, { cache: "no-store" });
+          const res = await fetchWithTimeout(url, { cache: "no-store" }, 7000);
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
-          if (!data || !data.bitcoin || !data.ethereum || !data["tether-gold"]) {
+          if (
+            !data ||
+            !data.bitcoin ||
+            !data.ethereum ||
+            !data["tether-gold"] ||
+            !Number.isFinite(Number(data.bitcoin.usd)) ||
+            !Number.isFinite(Number(data.ethereum.usd)) ||
+            !Number.isFinite(Number(data["tether-gold"].usd))
+          ) {
             throw new Error("加密貨幣資料不完整");
           }
 
@@ -1904,7 +1950,13 @@
           const tsEl = document.getElementById("updateTimestamp");
           if (tsEl) tsEl.textContent = "更新時間：" + formatNowTst();
         } catch (err) {
-          showNotice("加密貨幣公開 API 暫時無法連線，已保留靜態備援報價。", "warn");
+          const isTimeout = err && err.name === "AbortError";
+          showNotice(
+            isTimeout
+              ? "加密貨幣公開 API 連線逾時（7秒），已自動回退靜態備援報價。"
+              : "加密貨幣公開 API 暫時無法連線，已保留靜態備援報價。",
+            "warn"
+          );
         }
       }
 
