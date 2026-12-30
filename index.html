@@ -754,6 +754,11 @@
         font-size: 17px;
       }
     }
+  
+    /* T-29 360px 窄螢幕觸控區優化 */
+    @media (max-width: 420px) {
+      .mini-btn, .top-link, .quick-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    }
   </style>
 </head>
 <body>
@@ -789,6 +794,7 @@
         <button type="button" class="ctrl-btn" id="btnBack">回上一層</button>
         <button type="button" class="ctrl-btn" id="btnHome">封面</button>
       </nav>
+      <a class="top-link" href="https://klye888-design.github.io/crypto-command-hub/" target="_blank" rel="noopener">幣金觀測</a>
     </header>
 
     <div id="noticeBar" class="notice-bar" role="status" aria-live="polite"></div>
@@ -1366,12 +1372,14 @@
 
       // Safe Navigation Helpers
       function goHome() {
+        if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') window.speechSynthesis.cancel();
         state = { level: "cover", catId: null, itemId: null };
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
       function goBack() {
+        if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') window.speechSynthesis.cancel();
         if (state.level === "item") {
           const cat = getCategory(state.catId);
           if (cat) {
@@ -1388,6 +1396,7 @@
       }
 
       function openCategory(catId) {
+        if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') window.speechSynthesis.cancel();
         const cat = getCategory(catId);
         if (!cat) {
           state = { level: "cover", catId: null, itemId: null };
@@ -1402,6 +1411,7 @@
       }
 
       function openItem(catId, itemId) {
+        if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') window.speechSynthesis.cancel();
         const cat = getCategory(catId);
         if (!cat) {
           state = { level: "cover", catId: null, itemId: null };
@@ -1595,7 +1605,14 @@
           const teItem = TRAVEL_ENGLISH[teIdx] || {};
           const mpEl = document.getElementById("mpBody");
           const teEl = document.getElementById("teBody");
-          if (mpEl) mpEl.innerHTML = `<strong>${escapeHtml(mpItem.title || mpItem.topic || mpItem.name || "")}</strong><br>${escapeHtml(mpItem.mantra || mpItem.rule || mpItem.summary || JSON.stringify(mpItem))}`;
+          if (mpEl) {
+            const parts = [];
+            if (mpItem.bullishSignal) parts.push("偏多：" + mpItem.bullishSignal);
+            if (mpItem.bearishSignal) parts.push("偏空：" + mpItem.bearishSignal);
+            if (mpItem.actionTip) parts.push("操作：" + mpItem.actionTip);
+            const body = parts.length ? parts.join("\n") : (mpItem.mantra || mpItem.rule || mpItem.summary || "暫無判讀說明");
+            mpEl.innerHTML = `<strong>${escapeHtml(mpItem.title || mpItem.topic || mpItem.name || "")}</strong><br><span style="white-space:pre-line;">${escapeHtml(body)}</span>`;
+          }
           if (teEl) teEl.innerHTML = `<strong>${escapeHtml(teItem.en || teItem.english || teItem.sentence || "")}</strong><br><span style="color:#94a3b8;">${escapeHtml(teItem.zh || teItem.chinese || teItem.meaning || "")}</span>`;
         }
         renderPack5();
@@ -1935,8 +1952,10 @@
           const curTemp = Number.isFinite(Number(data.current.temperature_2m))
             ? Math.round(Number(data.current.temperature_2m))
             : null;
-          const minT = Math.round(Number(data.daily.temperature_2m_min[0]));
-          const maxT = Math.round(Number(data.daily.temperature_2m_max[0]));
+          const rawMin = data.daily.temperature_2m_min[0];
+          const rawMax = data.daily.temperature_2m_max[0];
+          const minT = rawMin !== null && rawMin !== undefined && rawMin !== "" && Number.isFinite(Number(rawMin)) ? Math.round(Number(rawMin)) : null;
+          const maxT = rawMax !== null && rawMax !== undefined && rawMax !== "" && Number.isFinite(Number(rawMax)) ? Math.round(Number(rawMax)) : null;
           const rawRain = Array.isArray(data.daily.precipitation_probability_max)
             ? data.daily.precipitation_probability_max[0]
             : 0;
@@ -1947,9 +1966,10 @@
           const tempEl = document.getElementById("weatherTemp");
           const rainEl = document.getElementById("weatherRain");
           const descEl = document.getElementById("weatherDesc");
-          if (tempEl && Number.isFinite(minT) && Number.isFinite(maxT)) {
-            tempEl.textContent =
-              minT + "°C - " + maxT + "°C" + (curTemp !== null ? "（現 " + curTemp + "°C）" : "");
+          if (tempEl) {
+            const minTxt = minT !== null ? minT + "°C" : "--";
+            const maxTxt = maxT !== null ? maxT + "°C" : "--";
+            tempEl.textContent = minTxt + " - " + maxTxt + (curTemp !== null ? "（現 " + curTemp + "°C）" : "");
           }
           if (rainEl) rainEl.textContent = "降雨機率 " + rain + "%";
           if (descEl) descEl.textContent = sky + "，" + tip;
@@ -1975,7 +1995,7 @@
 
       function formatPct(val) {
         const n = Number(val);
-        if (!Number.isFinite(n)) return "0.00%";
+        if (val === null || val === undefined || val === "" || !Number.isFinite(n)) return "--";
         return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
       }
 
@@ -2052,6 +2072,24 @@
       render();
       fetchLuzhuWeather();
       fetchCryptoQuotes();
+      const HUB_CLOUD_JSON_URL = "https://drive.google.com/uc?export=download&id=1BVGHCpktnozS2TGJ-LTD_fNPzecdsnK9";
+      const HUB_CACHE_KEY = "command_hub_cloud_v1";
+      async function syncHubCloudOnce() {
+        if (!navigator.onLine) return;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 6000);
+        try {
+          const res = await fetch(HUB_CLOUD_JSON_URL, { signal: ctrl.signal, cache: "no-store" });
+          if (!res.ok) return;
+          const json = await res.json();
+          if (json && json.updatedAt) {
+            try { localStorage.setItem(HUB_CACHE_KEY, JSON.stringify(json)); } catch (_) {}
+            const tsEl = document.getElementById("updateTimestamp");
+            if (tsEl) tsEl.textContent = "雲端資料：" + json.updatedAt;
+          }
+        } catch (_) {} finally { clearTimeout(timer); }
+      }
+      syncHubCloudOnce();
     })();
   </script>
 </body>
