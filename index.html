@@ -794,7 +794,7 @@
         <button type="button" class="ctrl-btn" id="btnBack">回上一層</button>
         <button type="button" class="ctrl-btn" id="btnHome">封面</button>
       </nav>
-      <a class="top-link" href="https://klye888-design.github.io/crypto-command-hub/" target="_blank" rel="noopener">幣金觀測</a>
+      <button type="button" class="top-link" id="btnCryptoNav" style="cursor:pointer;">幣金觀測</button>
     </header>
 
     <div id="noticeBar" class="notice-bar" role="status" aria-live="polite"></div>
@@ -2074,18 +2074,46 @@
       fetchCryptoQuotes();
       const HUB_CLOUD_JSON_URL = "https://drive.google.com/uc?export=download&id=1BVGHCpktnozS2TGJ-LTD_fNPzecdsnK9";
       const HUB_CACHE_KEY = "command_hub_cloud_v1";
+      function applyCryptoWatch(cw) {
+        if (!cw || !Array.isArray(cw.coins)) return;
+        const cat = getCategory("crypto");
+        if (!cat) return;
+        const coins = cw.coins.filter((c) => ["BTC", "ETH", "XAUT"].includes(String(c.symbol || "").toUpperCase()));
+        cat.summary = "純 USD 報價與資金費率｜恐懼指數 " + (cw.fearGreedIndex ?? "--") + "（更新：" + (cw.updatedAt || "--") + "）";
+        if (Array.isArray(cat.items) && cat.items[0]) {
+          cat.items[0].rows = coins.map((c) => [
+            String(c.symbol),
+            "$" + Number(c.priceUsd).toLocaleString("en-US", { maximumFractionDigits: 2 }),
+            (Number(c.change24hPct) >= 0 ? "+" : "") + Number(c.change24hPct).toFixed(2) + "%",
+            String(c.fundingRate || "--")
+          ]);
+          cat.items[0].notes = [
+            "恐懼與貪婪指數：" + (cw.fearGreedIndex ?? "--") + " " + (cw.fearGreedLabel || ""),
+            ...(Array.isArray(cw.riskGuidelines) ? cw.riskGuidelines : [])
+          ];
+        }
+        if (state && (state.level === "cover" || state.catId === "crypto")) render();
+      }
+      const btnCryptoNav = document.getElementById("btnCryptoNav");
+      if (btnCryptoNav) btnCryptoNav.addEventListener("click", () => { openCategory("crypto"); });
+      try {
+        const cachedHub = JSON.parse(localStorage.getItem(HUB_CACHE_KEY) || "null");
+        if (cachedHub && cachedHub.cryptoWatch) applyCryptoWatch(cachedHub.cryptoWatch);
+      } catch (_) {}
       async function syncHubCloudOnce() {
         if (!navigator.onLine) return;
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 6000);
         try {
-          const res = await fetch(HUB_CLOUD_JSON_URL, { signal: ctrl.signal, cache: "no-store" });
+          const url = HUB_CLOUD_JSON_URL + "&t=" + Date.now();
+          const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
           if (!res.ok) return;
           const json = await res.json();
           if (json && json.updatedAt) {
             try { localStorage.setItem(HUB_CACHE_KEY, JSON.stringify(json)); } catch (_) {}
             const tsEl = document.getElementById("updateTimestamp");
             if (tsEl) tsEl.textContent = "雲端資料：" + json.updatedAt;
+            if (json.cryptoWatch) applyCryptoWatch(json.cryptoWatch);
           }
         } catch (_) {} finally { clearTimeout(timer); }
       }
